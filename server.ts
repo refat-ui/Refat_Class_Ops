@@ -6,7 +6,7 @@ import crypto from "crypto";
 import { google } from "googleapis";
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 5000;
 
 app.use(express.json());
 
