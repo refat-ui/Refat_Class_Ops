@@ -13,7 +13,7 @@ const PORT = Number(process.env.PORT) || 5000;
 // that its sign-in cookie is first-party inside our iframe; browsers block it otherwise.
 // On Vercel the matching rewrites in vercel.json do this job; keep the two lists in step.
 const TEACHER_APP_ORIGIN = process.env.TEACHER_APP_ORIGIN || "https://live-class-monitor.vercel.app";
-const TEACHER_APP_PATHS = /^\/(teacher-assign|login|_next\/.+|api\/(login|logout|teacher-assign(\/.+)?))$/;
+const TEACHER_APP_PATHS = /^\/(live-class-monitor|teacher-assign|login|_next\/.+|api\/(login|logout|status|teacher-assign(\/.+)?))$/;
 
 app.use(express.raw({ type: (req) => TEACHER_APP_PATHS.test((req.url || "").split("?")[0]), limit: "1mb" }));
 app.use(async (req, res, next) => {
@@ -24,7 +24,9 @@ app.use(async (req, res, next) => {
       if (["host", "connection", "content-length", "accept-encoding"].includes(name) || value === undefined) continue;
       headers.set(name, Array.isArray(value) ? value.join(", ") : value);
     }
-    const upstream = await fetch(TEACHER_APP_ORIGIN + req.originalUrl, {
+    // The app's home page is "/" there, but "/" here is this dashboard
+    const upstreamUrl = req.originalUrl.replace(/^\/live-class-monitor/, "/");
+    const upstream = await fetch(TEACHER_APP_ORIGIN + upstreamUrl, {
       method: req.method,
       headers,
       body: Buffer.isBuffer(req.body) && req.body.length ? req.body : undefined,

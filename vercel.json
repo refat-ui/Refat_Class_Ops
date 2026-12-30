@@ -8,6 +8,14 @@
   },
   "rewrites": [
     {
+      "source": "/live-class-monitor",
+      "destination": "https://live-class-monitor.vercel.app/"
+    },
+    {
+      "source": "/api/status",
+      "destination": "https://live-class-monitor.vercel.app/api/status"
+    },
+    {
       "source": "/teacher-assign",
       "destination": "https://live-class-monitor.vercel.app/teacher-assign"
     },
