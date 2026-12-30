@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
 import { DaywiseClassRecord } from "../types";
 import {
   parseTimeToDecimalRange,
@@ -10,12 +10,18 @@ interface StudioTimelineViewProps {
   records: DaywiseClassRecord[];
   currentTimeDecimal: number;
   isToday?: boolean;
+  /** When provided (Test Mode), the time bar can be dragged and reports the new time. */
+  onTimeChange?: (decimal: number) => void;
   onSelectClass: (record: DaywiseClassRecord) => void;
 }
 
 const TIMELINE_START_HOUR = 11; // 11:00 AM
 const TIMELINE_END_HOUR = 23; // 11:00 PM
 const TOTAL_HOURS = TIMELINE_END_HOUR - TIMELINE_START_HOUR; // 12 hours (11 to 23)
+
+/** Snap to the nearest minute and keep within the visible timeline. */
+export const clampToTimeline = (decimal: number) =>
+  Math.max(TIMELINE_START_HOUR, Math.min(TIMELINE_END_HOUR, Math.round(decimal * 60) / 60));
 
 const ORDERED_STUDIOS = [
   "Studio 1 - HQ1",
@@ -43,8 +49,42 @@ export const StudioTimelineView: React.FC<StudioTimelineViewProps> = ({
   records,
   currentTimeDecimal,
   isToday = true,
+  onTimeChange,
   onSelectClass,
 }) => {
+  const rulerRef = useRef<HTMLDivElement>(null);
+  const isDraggable = Boolean(onTimeChange);
+
+  const moveToPointer = (clientX: number) => {
+    const rect = rulerRef.current?.getBoundingClientRect();
+    if (!rect || !onTimeChange) return;
+    onTimeChange(clampToTimeline(TIMELINE_START_HOUR + ((clientX - rect.left) / rect.width) * TOTAL_HOURS));
+  };
+
+  // Shared by the ruler and the red line in every studio row
+  const dragHandlers = isDraggable
+    ? {
+        onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+          if (e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          moveToPointer(e.clientX);
+        },
+        onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) moveToPointer(e.clientX);
+        },
+      }
+    : {};
+
+  const handleTimeKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const minutes = (e.shiftKey ? 15 : 1) * (e.key === "ArrowLeft" ? -1 : 1);
+    onTimeChange?.(clampToTimeline(currentTimeDecimal + minutes / 60));
+  };
+
+  // Ease between live ticks, but follow the pointer immediately while testing
+  const barMotion = isDraggable ? "" : "transition-all duration-1000 ease-linear";
+
   // Generate hour markers (11:00 AM to 11:00 PM)
   const hourMarkers = useMemo(() => {
     const markers = [];
@@ -174,6 +214,11 @@ export const StudioTimelineView: React.FC<StudioTimelineViewProps> = ({
           <p className="text-[11px] sm:text-xs text-slate-400">
             Collision-free studio tracks (11:00 AM – 11:00 PM). Overlapping events render in dedicated sub-rows.
           </p>
+          {isDraggable && (
+            <p className="text-[11px] sm:text-xs font-semibold text-amber-400">
+              Test Mode: drag the red bar or click the hour ruler. Arrow keys move 1 minute, Shift + arrow 15.
+            </p>
+          )}
         </div>
 
         {/* Legend */}
@@ -204,7 +249,11 @@ export const StudioTimelineView: React.FC<StudioTimelineViewProps> = ({
             </div>
 
             {/* Time hour ticks */}
-            <div className="flex-1 flex relative">
+            <div
+              ref={rulerRef}
+              {...dragHandlers}
+              className={`flex-1 flex relative ${isDraggable ? "cursor-ew-resize touch-none" : ""}`}
+            >
               {hourMarkers.map((marker) => (
                 <div
                   key={marker.hour}
@@ -217,10 +266,24 @@ export const StudioTimelineView: React.FC<StudioTimelineViewProps> = ({
               {/* Red current time badge on timeline header */}
               {currentTimePercent !== null && (
                 <div
-                  className="absolute top-0 bottom-0 z-40 pointer-events-none transition-all duration-1000 ease-linear"
+                  className={`absolute top-0 bottom-0 z-40 ${isDraggable ? "" : "pointer-events-none"} ${barMotion}`}
                   style={{ left: `${currentTimePercent}%` }}
                 >
-                  <div className="relative -left-1/2 top-1 sm:top-1.5 bg-red-600 text-white font-mono text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded shadow-lg shadow-red-600/50 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap border border-red-400/80">
+                  <div
+                    {...(isDraggable
+                      ? {
+                          role: "slider",
+                          tabIndex: 0,
+                          "aria-label": "Test time",
+                          "aria-valuemin": TIMELINE_START_HOUR,
+                          "aria-valuemax": TIMELINE_END_HOUR,
+                          "aria-valuenow": currentTimeDecimal,
+                          "aria-valuetext": timeMarkerBadge,
+                          onKeyDown: handleTimeKeyDown,
+                        }
+                      : {})}
+                    className="relative -left-1/2 top-1 sm:top-1.5 bg-red-600 text-white font-mono text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded shadow-lg shadow-red-600/50 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap border border-red-400/80"
+                  >
                     <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
                     <span>{timeMarkerBadge}</span>
                   </div>
@@ -282,9 +345,16 @@ export const StudioTimelineView: React.FC<StudioTimelineViewProps> = ({
                     {/* Vertical Red Current Time Line Indicator within the Track */}
                     {currentTimePercent !== null && (
                       <div
-                        className="absolute top-0 bottom-0 z-20 pointer-events-none w-[2px] bg-red-500 shadow-[0_0_12px_rgba(239,68,68,0.9)] transition-all duration-1000 ease-linear"
+                        className={`absolute top-0 bottom-0 z-20 pointer-events-none w-[2px] bg-red-500 shadow-[0_0_12px_rgba(239,68,68,0.9)] ${barMotion}`}
                         style={{ left: `${currentTimePercent}%` }}
                       >
+                        {/* Wider invisible grab area for the 2px line */}
+                        {isDraggable && (
+                          <div
+                            {...dragHandlers}
+                            className="absolute inset-y-0 -left-2 w-[18px] pointer-events-auto cursor-ew-resize touch-none"
+                          />
+                        )}
                         <div className="absolute top-0 -left-[3px] w-2 h-2 rounded-full bg-red-400 animate-ping shadow-[0_0_8px_rgba(239,68,68,1)]" />
                       </div>
                     )}

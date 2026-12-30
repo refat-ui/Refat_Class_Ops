@@ -72,21 +72,22 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center justify-between h-15 sm:h-16 gap-2 sm:gap-4">
           {/* Logo & Brand Identity */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 bg-red-600 rounded-lg sm:rounded-xl flex items-center justify-center text-white shadow-md shadow-red-950/50">
-              <LayoutGrid className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            </div>
-            <div>
+            <img
+              src="/10ms-logo.png"
+              alt="10 Minute School"
+              width={456}
+              height={128}
+              className="h-6 sm:h-8 w-auto"
+            />
+            <div className="border-l border-slate-700 pl-2 sm:pl-3 lg:hidden xl:block">
               <span className="font-bold text-sm sm:text-base md:text-lg tracking-tight text-white block leading-tight">
                 ClassOps
-              </span>
-              <span className="text-[9px] sm:text-[10px] text-slate-400 font-medium tracking-wide uppercase hidden sm:block">
-                10MS Command
               </span>
             </div>
           </div>
 
           {/* Clean Navigation Tabs for Desktop & Tablet Large */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2 h-full">
+          <nav className="hidden lg:flex items-center gap-1 h-full">
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -96,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({
                   key={tab.id}
                   id={`tab-${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`h-full flex items-center gap-2 px-3 xl:px-4 text-xs xl:text-sm font-medium transition-colors relative cursor-pointer ${
+                  className={`h-full flex items-center gap-2 px-3 text-xs xl:text-[13px] font-medium transition-colors relative cursor-pointer ${
                     isActive
                       ? "text-red-500 font-bold"
                       : "text-slate-400 hover:text-slate-100"
@@ -118,7 +119,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               id="tab-teacher"
               onClick={() => setActiveTab("teacher")}
-              className={`h-full flex items-center gap-2 px-3 xl:px-4 text-xs xl:text-sm font-medium transition-colors relative cursor-pointer ${
+              className={`h-full flex items-center gap-2 px-3 text-xs xl:text-[13px] font-medium transition-colors relative cursor-pointer ${
                 activeTab === "teacher"
                   ? "text-red-500 font-bold"
                   : "text-slate-400 hover:text-slate-100"

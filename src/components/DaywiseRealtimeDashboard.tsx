@@ -19,10 +19,11 @@ import {
   BookOpen,
   SlidersHorizontal,
   Building,
+  FlaskConical,
 } from "lucide-react";
 import { DaywiseClassRecord } from "../types";
 import { DataTable, ColumnDef } from "./common/DataTable";
-import { StudioTimelineView } from "./StudioTimelineView";
+import { StudioTimelineView, clampToTimeline } from "./StudioTimelineView";
 import { StudioCardsView } from "./StudioCardsView";
 import { ClassDetailsModal } from "./ClassDetailsModal";
 import { AddClassModal } from "./AddClassModal";
@@ -125,7 +126,12 @@ export const DaywiseRealtimeDashboard: React.FC<DaywiseDashboardProps> = ({
   const [selectedDateIso, setSelectedDateIso] = useState<string>(defaultDateIso);
   const [isCalendarPickerOpen, setIsCalendarPickerOpen] = useState<boolean>(false);
 
-  const isToday = selectedDateIso === todayIso;
+  // Test Mode: a manually chosen BST time (decimal hours) that replaces the live clock.
+  // null = live. The selected date is treated as "today" so any day's schedule can be tested.
+  const [testTime, setTestTime] = useState<number | null>(null);
+  const isTestMode = testTime !== null;
+
+  const isToday = isTestMode || selectedDateIso === todayIso;
 
   // Keep selectedDateIso in sync if initial load completes
   useEffect(() => {
@@ -157,16 +163,16 @@ export const DaywiseRealtimeDashboard: React.FC<DaywiseDashboardProps> = ({
     return () => clearInterval(interval);
   }, []);
 
-  // Compute active decimal time in BST
-  const activeTimeDecimal = useMemo(() => {
-    const realBST = getCurrentBSTTime(null);
-    return realBST.decimal;
-  }, [ticker]);
-
-  // Compute live BST time object with seconds
+  // BST time object with seconds: live, or the chosen time in Test Mode
   const bstTime = useMemo(() => {
-    return getCurrentBSTTime(null);
-  }, [ticker]);
+    return getCurrentBSTTime(testTime);
+  }, [ticker, testTime]);
+
+  const activeTimeDecimal = bstTime.decimal;
+
+  const toggleTestMode = () => {
+    setTestTime((prev) => (prev === null ? clampToTimeline(getCurrentBSTTime(null).decimal) : null));
+  };
 
   // Filter options dynamically populated based on current selected date
   const dateSpecificRecords = useMemo(() => {
@@ -525,7 +531,7 @@ export const DaywiseRealtimeDashboard: React.FC<DaywiseDashboardProps> = ({
                 {bstTime.clock12} <span className="text-blue-400 text-[10px] sm:text-[11px] font-sans">BST</span>
               </span>
               <span className="text-[9px] sm:text-[10px] text-slate-400 block leading-none mt-0.5 font-medium">
-                UTC+06:00 (Bangladesh Time)
+                {isTestMode ? "Test time (not live)" : "UTC+06:00 (Bangladesh Time)"}
               </span>
             </div>
           </div>
@@ -533,6 +539,19 @@ export const DaywiseRealtimeDashboard: React.FC<DaywiseDashboardProps> = ({
 
         {/* View Switcher */}
         <div className="flex items-center gap-2 flex-wrap self-start md:self-auto">
+          <button
+            onClick={toggleTestMode}
+            aria-pressed={isTestMode}
+            title={isTestMode ? "Turn off Test Mode and return to live time" : "Turn on Test Mode to drag the time bar"}
+            className={`px-2.5 sm:px-3 py-2 rounded-lg sm:rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+              isTestMode
+                ? "bg-amber-500 border-amber-400 text-slate-950"
+                : "bg-[#070d18] border-slate-800 text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <FlaskConical className="w-3.5 h-3.5" />
+            <span>Test Mode: {isTestMode ? "On" : "Off"}</span>
+          </button>
           <div className="bg-[#070d18] p-0.5 sm:p-1 rounded-lg sm:rounded-xl border border-slate-800 flex items-center gap-1 w-full sm:w-auto justify-stretch sm:justify-start">
             <button
               onClick={() => setViewMode("timeline")}
@@ -816,10 +835,16 @@ export const DaywiseRealtimeDashboard: React.FC<DaywiseDashboardProps> = ({
 
             {/* Live BST Time Indicator */}
             <div className="flex items-center gap-2 bg-[#070d18] border border-slate-800 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs shrink-0">
-              <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-[10px] sm:text-[11px] bg-emerald-950/60 border border-emerald-800/60 px-1.5 sm:px-2 py-0.5 rounded shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                <span>Live BST</span>
-              </div>
+              {isTestMode ? (
+                <div className="text-amber-400 font-bold text-[10px] sm:text-[11px] bg-amber-950/60 border border-amber-800/60 px-1.5 sm:px-2 py-0.5 rounded shrink-0">
+                  Test Time
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-[10px] sm:text-[11px] bg-emerald-950/60 border border-emerald-800/60 px-1.5 sm:px-2 py-0.5 rounded shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                  <span>Live BST</span>
+                </div>
+              )}
               <span className="font-mono text-slate-200 text-[11px] sm:text-xs font-semibold">
                 {bstTime.clock12}
               </span>
@@ -915,6 +940,7 @@ export const DaywiseRealtimeDashboard: React.FC<DaywiseDashboardProps> = ({
           records={filteredRecords}
           currentTimeDecimal={activeTimeDecimal}
           isToday={isToday}
+          onTimeChange={isTestMode ? setTestTime : undefined}
           onSelectClass={(rec) => setSelectedClass(rec)}
         />
       )}
