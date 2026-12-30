@@ -1,14 +1,16 @@
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { Maximize2, Minimize2, ExternalLink, RefreshCw, GraduationCap } from "lucide-react";
 
-const TEACHER_URL = "https://live-class-monitor.vercel.app/teacher-assign";
+// Served through our own address (see the rewrites in vercel.json and the proxy in server.ts)
+const TEACHER_URL = "/teacher-assign";
+const TEACHER_DIRECT_URL = "https://live-class-monitor.vercel.app/teacher-assign";
 
 /**
  * Embeds the Teacher Dashboard Overview (a separate app) inside this site via an iframe.
  *
- * Notes on login: the embedded app lives on a different origin, so browsers treat its
- * session as "third-party" inside an iframe and may block its cookies — which can send you
- * back to the login page. The "Open in new tab" button is a reliable fallback for signing in.
+ * Notes on login: browsers block the cookies of a different site inside an iframe, which made
+ * sign-in loop back to the login page. Loading the app through our own address keeps its
+ * session first-party. "Open in new tab" goes to the app directly and has a separate sign-in.
  */
 export const TeacherDashboardFrame: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -96,11 +98,11 @@ export const TeacherDashboardFrame: React.FC = () => {
             <span className="hidden sm:inline">Reload</span>
           </button>
           <a
-            href={TEACHER_URL}
+            href={TEACHER_DIRECT_URL}
             target="_blank"
             rel="noopener noreferrer"
             className={toolbarBtn}
-            title="Open in a new tab (use this to log in reliably)"
+            title="Open the app in a new tab (separate sign-in)"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Open in new tab</span>
@@ -120,6 +122,7 @@ export const TeacherDashboardFrame: React.FC = () => {
       <iframe
         ref={iframeRef}
         src={TEACHER_URL}
+        name="teacher-dashboard"
         title="Teacher Dashboard Overview"
         className={`w-full border-0 bg-white ${
           expanded ? "flex-1" : "h-[calc(100vh-200px)] min-h-[560px]"

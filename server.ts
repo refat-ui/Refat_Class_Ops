@@ -8,6 +8,42 @@ import { google } from "googleapis";
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
 
+
+// The Teacher Dashboard is a separate app. It is served through this site's own address so
+// that its sign-in cookie is first-party inside our iframe; browsers block it otherwise.
+// On Vercel the matching rewrites in vercel.json do this job; keep the two lists in step.
+const TEACHER_APP_ORIGIN = process.env.TEACHER_APP_ORIGIN || "https://live-class-monitor.vercel.app";
+const TEACHER_APP_PATHS = /^\/(teacher-assign|login|_next\/.+|api\/(login|logout|teacher-assign(\/.+)?))$/;
+
+app.use(express.raw({ type: (req) => TEACHER_APP_PATHS.test((req.url || "").split("?")[0]), limit: "1mb" }));
+app.use(async (req, res, next) => {
+  if (!TEACHER_APP_PATHS.test(req.path)) return next();
+  try {
+    const headers = new Headers();
+    for (const [name, value] of Object.entries(req.headers)) {
+      if (["host", "connection", "content-length", "accept-encoding"].includes(name) || value === undefined) continue;
+      headers.set(name, Array.isArray(value) ? value.join(", ") : value);
+    }
+    const upstream = await fetch(TEACHER_APP_ORIGIN + req.originalUrl, {
+      method: req.method,
+      headers,
+      body: Buffer.isBuffer(req.body) && req.body.length ? req.body : undefined,
+      redirect: "manual",
+    });
+    res.status(upstream.status);
+    upstream.headers.forEach((value, name) => {
+      if (!["set-cookie", "content-encoding", "content-length", "transfer-encoding", "connection"].includes(name)) {
+        res.setHeader(name, value);
+      }
+    });
+    const cookies = upstream.headers.getSetCookie();
+    if (cookies.length) res.setHeader("set-cookie", cookies);
+    res.end(Buffer.from(await upstream.arrayBuffer()));
+  } catch {
+    res.status(502).json({ error: "Could not reach the Teacher Dashboard" });
+  }
+});
+
 app.use(express.json());
 
 // Service-account private key is loaded ONLY from environment variables

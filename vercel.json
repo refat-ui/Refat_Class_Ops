@@ -8,6 +8,34 @@
   },
   "rewrites": [
     {
+      "source": "/teacher-assign",
+      "destination": "https://live-class-monitor.vercel.app/teacher-assign"
+    },
+    {
+      "source": "/login",
+      "destination": "https://live-class-monitor.vercel.app/login"
+    },
+    {
+      "source": "/_next/:path*",
+      "destination": "https://live-class-monitor.vercel.app/_next/:path*"
+    },
+    {
+      "source": "/api/login",
+      "destination": "https://live-class-monitor.vercel.app/api/login"
+    },
+    {
+      "source": "/api/logout",
+      "destination": "https://live-class-monitor.vercel.app/api/logout"
+    },
+    {
+      "source": "/api/teacher-assign",
+      "destination": "https://live-class-monitor.vercel.app/api/teacher-assign"
+    },
+    {
+      "source": "/api/teacher-assign/:path*",
+      "destination": "https://live-class-monitor.vercel.app/api/teacher-assign/:path*"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api"
     },
