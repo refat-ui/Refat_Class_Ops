@@ -198,10 +198,10 @@ export function formatDecimalToTime(decimal: number, use12Hour = true, includeSe
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-export type PrimeTimeSlot = "all" | "4:30 PM" | "6:30 PM" | "8:30 PM";
+export type PrimeTimeSlot = "all" | "12:00 PM" | "4:30 PM" | "6:30 PM" | "8:30 PM";
 
 /**
- * Checks whether a class schedule falls within or covers a prime time slot (4:30 PM, 6:30 PM, 8:30 PM)
+ * Checks whether a class schedule falls within or covers a prime time slot (12:00 PM, 4:30 PM, 6:30 PM, 8:30 PM)
  * or matches All Day.
  */
 export function isClassInPrimeSlot(scheduledTimeStr?: string, slot: PrimeTimeSlot = "all"): boolean {
@@ -211,6 +211,9 @@ export function isClassInPrimeSlot(scheduledTimeStr?: string, slot: PrimeTimeSlo
   const parsed = parseTimeToDecimalRange(scheduledTimeStr);
   if (!parsed) {
     const clean = scheduledTimeStr.toLowerCase();
+    if (slot === "12:00 PM") {
+      return clean.includes("12:00") || clean.includes("12.00");
+    }
     if (slot === "4:30 PM") {
       return (
         clean.includes("4:30") ||
@@ -242,7 +245,8 @@ export function isClassInPrimeSlot(scheduledTimeStr?: string, slot: PrimeTimeSlo
   }
 
   let targetDecimal = 0;
-  if (slot === "4:30 PM") targetDecimal = 16.5; // 4:30 PM
+  if (slot === "12:00 PM") targetDecimal = 12; // 12:00 PM (noon)
+  else if (slot === "4:30 PM") targetDecimal = 16.5; // 4:30 PM
   else if (slot === "6:30 PM") targetDecimal = 18.5; // 6:30 PM
   else if (slot === "8:30 PM") targetDecimal = 20.5; // 8:30 PM
   else return true;

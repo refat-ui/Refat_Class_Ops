@@ -231,6 +231,7 @@ export const DaywiseRealtimeDashboard: React.FC<DaywiseDashboardProps> = ({
   // Peak Prime Time Slot Counts (computed for the selected day across current type/course/studio filters)
   const primeSlotCounts = useMemo(() => {
     let all = 0;
+    let slot1200 = 0;
     let slot430 = 0;
     let slot630 = 0;
     let slot830 = 0;
@@ -271,13 +272,14 @@ export const DaywiseRealtimeDashboard: React.FC<DaywiseDashboardProps> = ({
 
       if (matchOther) {
         all++;
+        if (isClassInPrimeSlot(r.scheduledTime, "12:00 PM")) slot1200++;
         if (isClassInPrimeSlot(r.scheduledTime, "4:30 PM")) slot430++;
         if (isClassInPrimeSlot(r.scheduledTime, "6:30 PM")) slot630++;
         if (isClassInPrimeSlot(r.scheduledTime, "8:30 PM")) slot830++;
       }
     });
 
-    return { all, slot430, slot630, slot830 };
+    return { all, slot1200, slot430, slot630, slot830 };
   }, [dateSpecificRecords, selectedType, selectedCourse, selectedStudio, search]);
 
   // Applied filtered records
@@ -732,7 +734,7 @@ export const DaywiseRealtimeDashboard: React.FC<DaywiseDashboardProps> = ({
           {/* Right Section: Peak Slots Tracker & Live BST Time Indicator */}
           <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap shrink-0 self-start xl:self-auto">
             {/* PEAK SLOTS TIME SLICER & TRACKER */}
-            <div className="flex items-center gap-1 bg-[#070d18] border border-slate-800 rounded-lg p-1 text-xs shadow-inner">
+            <div className="flex flex-wrap items-center gap-1 bg-[#070d18] border border-slate-800 rounded-lg p-1 text-xs shadow-inner">
               <div className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold text-amber-400 uppercase tracking-wider shrink-0">
                 <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span className="hidden sm:inline">PEAK SLOTS:</span>
@@ -757,6 +759,30 @@ export const DaywiseRealtimeDashboard: React.FC<DaywiseDashboardProps> = ({
                   }`}
                 >
                   {primeSlotCounts.all}
+                </span>
+              </button>
+
+              {/* 12:00 PM */}
+              <button
+                onClick={() => setSelectedTimeSlot(selectedTimeSlot === "12:00 PM" ? "all" : "12:00 PM")}
+                className={`px-2 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  selectedTimeSlot === "12:00 PM"
+                    ? "bg-red-600 text-white shadow-sm font-bold ring-1 ring-red-400/50"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                }`}
+                title="Filter to classes at 12:00 PM"
+              >
+                <span>12:00 PM</span>
+                <span
+                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold font-mono ${
+                    selectedTimeSlot === "12:00 PM"
+                      ? "bg-red-950 text-red-100"
+                      : primeSlotCounts.slot1200 > 0
+                      ? "bg-red-950/70 text-red-400 border border-red-800/50"
+                      : "bg-slate-800 text-slate-500"
+                  }`}
+                >
+                  {primeSlotCounts.slot1200}
                 </span>
               </button>
 
